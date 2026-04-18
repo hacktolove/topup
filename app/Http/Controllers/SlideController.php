@@ -16,6 +16,11 @@ class SlideController extends Controller
             ->ordered()
             ->get(['id', 'title', 'subtitle', 'background', 'order']);
 
+        $slides->transform(function ($slide) {
+            $slide->background = asset('storage/' . $slide->background);
+            return $slide;
+        });
+
         return response()->json([
             'slides' => $slides,
         ]);

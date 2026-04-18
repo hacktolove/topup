@@ -6,53 +6,68 @@ import { useLanguage } from "@/context/AppContext";
 import TopupsLayout from "@/Layouts/TopupsLayout";
 import type { Product } from "@/types/product";
 
-const slides = [
-  {
-    title: "promoTitle1" as const,
-    sub: "promoSub1" as const,
-    gradient: "from-[#4a1580] via-[#7c3aed] to-[#5b21b6]",
-    emoji: "⚡",
-  },
-  {
-    title: "promoTitle2" as const,
-    sub: "promoSub2" as const,
-    gradient: "from-[#003087] via-[#0070cc] to-[#00b4d8]",
-    emoji: "🎁",
-  },
-  {
-    title: "promoTitle3" as const,
-    sub: "promoSub3" as const,
-    gradient: "from-[#0a4d2f] via-[#059669] to-[#10b981]",
-    emoji: "🔐",
-  },
-];
+interface Slide {
+  id: number;
+  title: string;
+  subtitle: string | null;
+  background: string;
+  order: number;
+}
 
-const categories = ["all", "games", "giftcards", "subscriptions"] as const;
+interface AvailableCategory {
+  slug: string;
+  name: string;
+}
 
-function HomePage({ products, groupedProducts, activeCategory: initialCategory }: {
+const defaultCategories = ["all", "games", "giftcards", "subscriptions"] as const;
+
+function HomePage({ products, groupedProducts, availableCategories, activeCategory: initialCategory }: {
   products: Product[];
   groupedProducts: Record<string, Product[]>;
+  availableCategories?: AvailableCategory[];
   activeCategory?: string;
 }) {
   const { t } = useLanguage();
   const [activeSlide, setActiveSlide] = useState(0);
-  const [activeCategory, setActiveCategory] = useState<(typeof categories)[number]>(
-    (initialCategory as (typeof categories)[number]) || "all"
+  const [activeCategory, setActiveCategory] = useState<string>(
+    initialCategory || "all"
   );
 
+  // Build categories list from available categories + "all"
+  const categories = ["all", ...(availableCategories?.map(c => c.slug) || defaultCategories.slice(1))] as const;
+  const [slides, setSlides] = useState<Slide[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const fetchSlides = async () => {
+      try {
+        const response = await fetch('/api/slides');
+        const data = await response.json();
+        setSlides(data.slides);
+      } catch (error) {
+        console.error('Failed to fetch slides:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSlides();
+  }, []);
+
+  useEffect(() => {
+    if (slides.length === 0) return;
     const interval = setInterval(() => {
       setActiveSlide((s) => (s + 1) % slides.length);
     }, 3500);
     return () => clearInterval(interval);
-  }, []);
+  }, [slides.length]);
 
-  const categoryLabels: Record<(typeof categories)[number], string> = {
+  const categoryLabels: Record<string, string> = {
     all: t("all"),
-    games: t("games"),
-    giftcards: t("giftCards"),
-    subscriptions: t("subscriptions"),
+    ...(availableCategories?.reduce((acc, cat) => ({
+      ...acc,
+      [cat.slug]: cat.name
+    }), {}) || {})
   };
 
   const filteredProducts =
@@ -68,47 +83,72 @@ function HomePage({ products, groupedProducts, activeCategory: initialCategory }
     <div className="pb-24 md:pb-8">
       {/* Hero Carousel */}
       <div className="relative mx-4 mt-4 rounded-2xl overflow-hidden h-44 md:h-56">
-        {slides.map((slide, i) => (
-          <div
-            key={i}
-            className={`absolute inset-0 transition-opacity duration-700 bg-gradient-to-br ${slide.gradient} flex flex-col justify-center px-6 ${
-              i === activeSlide ? "opacity-100" : "opacity-0 pointer-events-none"
-            }`}
-          >
+        {loading ? (
+          <div className="absolute inset-0 bg-gradient-to-br from-[#4a1580] via-[#7c3aed] to-[#5b21b6] flex items-center justify-center">
+            <div className="text-white text-sm">Loading...</div>
+          </div>
+        ) : slides.length === 0 ? (
+          <div className="absolute inset-0 bg-gradient-to-br from-[#4a1580] via-[#7c3aed] to-[#5b21b6] flex flex-col justify-center px-6">
             <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_70%_50%,white,transparent_60%)]" />
-            <span className="text-5xl mb-2">{slide.emoji}</span>
-            <h2 className="text-xl md:text-2xl font-bold text-white">{t(slide.title)}</h2>
-            <p className="text-sm text-white/80 mt-1">{t(slide.sub)}</p>
+            <h2 className="text-xl md:text-2xl font-bold text-white">{t("promoTitle1")}</h2>
+            <p className="text-sm text-white/80 mt-1">{t("promoSub1")}</p>
             <Link href="/shop">
               <button className="mt-3 flex items-center gap-1.5 bg-white/20 hover:bg-white/30 backdrop-blur text-white text-xs font-semibold px-4 py-2 rounded-full transition-colors w-fit">
                 {t("shop")} <ArrowRight size={12} />
               </button>
             </Link>
           </div>
-        ))}
-        <button
-          className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/30 flex items-center justify-center text-white"
-          onClick={() => setActiveSlide((s) => (s - 1 + slides.length) % slides.length)}
-        >
-          <ChevronLeft size={14} />
-        </button>
-        <button
-          className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/30 flex items-center justify-center text-white"
-          onClick={() => setActiveSlide((s) => (s + 1) % slides.length)}
-        >
-          <ChevronRight size={14} />
-        </button>
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5">
-          {slides.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => setActiveSlide(i)}
-              className={`transition-all rounded-full ${
-                i === activeSlide ? "w-5 h-1.5 bg-white" : "w-1.5 h-1.5 bg-white/40"
+        ) : (
+          slides.map((slide, i) => (
+            <div
+              key={slide.id}
+              className={`absolute inset-0 transition-opacity duration-700 bg-cover bg-center flex flex-col justify-center px-6 ${
+                i === activeSlide ? "opacity-100" : "opacity-0 pointer-events-none"
               }`}
-            />
-          ))}
-        </div>
+              style={{ backgroundImage: `url(${slide.background})` }}
+            >
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-black/20" />
+              <div className="relative z-10">
+                <h2 className="text-xl md:text-2xl font-bold text-white">{slide.title}</h2>
+                {slide.subtitle && (
+                  <p className="text-sm text-white/80 mt-1">{slide.subtitle}</p>
+                )}
+                <Link href="/shop">
+                  <button className="mt-3 flex items-center gap-1.5 bg-white/20 hover:bg-white/30 backdrop-blur text-white text-xs font-semibold px-4 py-2 rounded-full transition-colors w-fit">
+                    {t("shop")} <ArrowRight size={12} />
+                  </button>
+                </Link>
+              </div>
+            </div>
+          ))
+        )}
+        {!loading && slides.length > 1 && (
+          <>
+            <button
+              className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/30 flex items-center justify-center text-white"
+              onClick={() => setActiveSlide((s) => (s - 1 + slides.length) % slides.length)}
+            >
+              <ChevronLeft size={14} />
+            </button>
+            <button
+              className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/30 flex items-center justify-center text-white"
+              onClick={() => setActiveSlide((s) => (s + 1) % slides.length)}
+            >
+              <ChevronRight size={14} />
+            </button>
+            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5">
+              {slides.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setActiveSlide(i)}
+                  className={`transition-all rounded-full ${
+                    i === activeSlide ? "w-5 h-1.5 bg-white" : "w-1.5 h-1.5 bg-white/40"
+                  }`}
+                />
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
       {/* Category chips */}
@@ -202,15 +242,16 @@ function Section({
   );
 }
 
-export default function Index({ products, groupedProducts, activeCategory }: {
+export default function Index({ products, groupedProducts, availableCategories, activeCategory }: {
   products: Product[];
   groupedProducts: Record<string, Product[]>;
+  availableCategories?: AvailableCategory[];
   activeCategory?: string;
 }) {
 
   return (
     <TopupsLayout>
-      <HomePage products={products.data} groupedProducts={groupedProducts} activeCategory={activeCategory} />
+      <HomePage products={products} groupedProducts={groupedProducts} availableCategories={availableCategories} activeCategory={activeCategory} />
     </TopupsLayout>
   );
 }

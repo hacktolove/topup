@@ -17,15 +17,28 @@ class TopupsController extends Controller
             $products = Product::with('category')
                 ->where('active', true)
                 ->where('stock', '>', 0)
+                ->whereHas('category', fn($q) => $q->where('active', true))
                 ->when($category, fn($q) => $q->whereHas('category', fn($q) => $q->where('slug', $category)))
                 ->get();
 
             // Group products by category for homepage sections
             $groupedProducts = $products->groupBy(fn($p) => $p->category->slug);
 
+            // Get available categories (only those with active products)
+            $availableCategories = $products->pluck('category')
+                ->unique('id')
+                ->sortBy('name')
+                ->values()
+                ->map(fn($cat) => [
+                    'slug' => $cat->slug,
+                    'name' => $cat->name,
+                ]);
+
+
             return Inertia::render('Topups/Index', [
                 'products' => ProductResource::collection($products),
                 'groupedProducts' => $groupedProducts->map(fn($group) => ProductResource::collection($group)->values()->toArray()),
+                'availableCategories' => $availableCategories,
                 'activeCategory' => $category,
             ], 'TopupsLayout');
         } catch (\Exception $e) {
@@ -43,11 +56,23 @@ class TopupsController extends Controller
             $products = Product::with('category')
                 ->where('active', true)
                 ->where('stock', '>', 0)
+                ->whereHas('category', fn($q) => $q->where('active', true))
                 ->when($category, fn($q) => $q->whereHas('category', fn($q) => $q->where('slug', $category)))
                 ->get();
 
+            // Get available categories (only those with active products)
+            $availableCategories = $products->pluck('category')
+                ->unique('id')
+                ->sortBy('name')
+                ->values()
+                ->map(fn($cat) => [
+                    'slug' => $cat->slug,
+                    'name' => $cat->name,
+                ]);
+
             return Inertia::render('Topups/Shop', [
                 'products' => ProductResource::collection($products),
+                'availableCategories' => $availableCategories,
                 'activeCategory' => $category,
             ], 'TopupsLayout');
         } catch (\Exception $e) {

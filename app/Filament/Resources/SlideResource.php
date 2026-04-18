@@ -37,7 +37,12 @@ class SlideResource extends Resource
                     ->required()
                     ->image()
                     ->directory('slides')
-                    ->maxSize(10240),
+                    ->maxSize(10240)
+                    ->visibility('public')
+                    ->getUploadedFileNameForStorageUsing(function ($file) {
+                        return (string) str($file->getClientOriginalName())
+                            ->prepend(time() . '_');
+                    }),
                 Forms\Components\TextInput::make('order')
                     ->required()
                     ->numeric()
@@ -54,7 +59,8 @@ class SlideResource extends Resource
             ->columns([
                 Tables\Columns\ImageColumn::make('background')
                     ->circular()
-                    ->size(80),
+                    ->size(80)
+                    ->disk('public'),
                 Tables\Columns\TextColumn::make('title')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('subtitle')

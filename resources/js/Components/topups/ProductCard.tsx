@@ -22,14 +22,24 @@ export default function ProductCard({ product }: Props) {
   return (
     <Link href={`/product/${product.id}`}>
       <div className="group relative bg-[#1a1a2e] rounded-2xl overflow-hidden border border-white/5 hover:border-purple-500/40 transition-all duration-300 hover:shadow-lg hover:shadow-purple-500/10 cursor-pointer hover:-translate-y-0.5">
-        <div
-          className="h-28 flex items-center justify-center relative overflow-hidden"
-          style={{
-            background: `linear-gradient(135deg, ${product.gradientFrom}, ${product.gradientTo})`,
-          }}
-        >
-          <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.3),transparent_50%)]" />
-          <span className="text-4xl drop-shadow-lg relative z-10">{product.emoji}</span>
+        <div className="h-28 flex items-center justify-center relative overflow-hidden">
+          {product.image ? (
+            <img
+              src={product.image}
+              alt={product.name}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div
+              className="w-full h-full flex items-center justify-center"
+              style={{
+                background: `linear-gradient(135deg, ${product.gradientFrom}, ${product.gradientTo})`,
+              }}
+            >
+              <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.3),transparent_50%)]" />
+              <span className="text-4xl drop-shadow-lg relative z-10">{product.emoji}</span>
+            </div>
+          )}
         </div>
         <div className="p-3">
           <h3 className="text-sm font-semibold text-white truncate">{product.name}</h3>

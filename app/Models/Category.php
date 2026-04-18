@@ -21,6 +21,11 @@ class Category extends Model
         'active' => 'boolean',
     ];
 
+    public function scopeActive($query)
+    {
+        return $query->where('active', true);
+    }
+
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);

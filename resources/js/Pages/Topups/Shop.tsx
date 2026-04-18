@@ -6,23 +6,33 @@ import TopupsLayout from "@/Layouts/TopupsLayout";
 import EmptyState from "@/Components/topups/EmptyState";
 import type { Product } from "@/types/product";
 
-const categories = ["all", "games", "giftcards", "subscriptions"] as const;
+interface AvailableCategory {
+  slug: string;
+  name: string;
+}
 
-function ShopPage({ products, activeCategory: initialCategory }: {
+const defaultCategories = ["all", "games", "giftcards", "subscriptions"] as const;
+
+function ShopPage({ products, availableCategories, activeCategory: initialCategory }: {
   products: Product[];
+  availableCategories?: AvailableCategory[];
   activeCategory?: string;
 }) {
   const { t } = useLanguage();
   const [search, setSearch] = useState("");
-  const [activeTab, setActiveTab] = useState<(typeof categories)[number]>(
-    (initialCategory as (typeof categories)[number]) || "all"
+  const [activeTab, setActiveTab] = useState<string>(
+    initialCategory || "all"
   );
 
-  const categoryLabels: Record<(typeof categories)[number], string> = {
+  // Build categories list from available categories + "all"
+  const categories = ["all", ...(availableCategories?.map(c => c.slug) || defaultCategories.slice(1))] as const;
+
+  const categoryLabels: Record<string, string> = {
     all: t("all"),
-    games: t("games"),
-    giftcards: t("giftCards"),
-    subscriptions: t("subscriptions"),
+    ...(availableCategories?.reduce((acc, cat) => ({
+      ...acc,
+      [cat.slug]: cat.name
+    }), {}) || {})
   };
 
   const filtered = products.filter((p) => {
@@ -80,13 +90,14 @@ function ShopPage({ products, activeCategory: initialCategory }: {
   );
 }
 
-export default function Shop({ products, activeCategory }: {
+export default function Shop({ products, availableCategories, activeCategory }: {
   products: Product[];
+  availableCategories?: AvailableCategory[];
   activeCategory?: string;
 }) {
   return (
     <TopupsLayout>
-      <ShopPage products={products} activeCategory={activeCategory} />
+      <ShopPage products={products} availableCategories={availableCategories} activeCategory={activeCategory} />
     </TopupsLayout>
   );
 }

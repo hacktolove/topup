@@ -61,14 +61,24 @@ function ProductDetailPage({ product }: { product: Product | null }) {
       </div>
 
       {/* Banner */}
-      <div
-        className="mx-4 mt-3 h-48 rounded-2xl flex items-center justify-center relative overflow-hidden"
-        style={{
-          background: `linear-gradient(135deg, ${product.gradientFrom}, ${product.gradientTo})`,
-        }}
-      >
-        <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.4),transparent_50%)]" />
-        <span className="text-7xl drop-shadow-2xl relative z-10">{product.emoji}</span>
+      <div className="mx-4 mt-3 h-48 rounded-2xl flex items-center justify-center relative overflow-hidden">
+        {product.image ? (
+          <img
+            src={product.image}
+            alt={product.name}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div
+            className="w-full h-full flex items-center justify-center"
+            style={{
+              background: `linear-gradient(135deg, ${product.gradientFrom}, ${product.gradientTo})`,
+            }}
+          >
+            <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.4),transparent_50%)]" />
+            <span className="text-7xl drop-shadow-2xl relative z-10">{product.emoji}</span>
+          </div>
+        )}
       </div>
 
       {/* Info */}
