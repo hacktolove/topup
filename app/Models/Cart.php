@@ -15,7 +15,16 @@ class Cart extends Model
     protected $fillable = [
         'user_id',
         'product_id',
+        'package_id',
+        'package_label',
+        'package_price',
+        'user_input',
         'quantity',
+    ];
+
+    protected $casts = [
+        'package_price' => 'decimal:2',
+        'user_input' => 'array',
     ];
 
     public function user(): BelongsTo
