@@ -3,7 +3,7 @@ import { ClipboardList, Wallet, Settings, LogOut, ChevronRight, Globe } from "lu
 import { useAuth, useLanguage } from "@/context/AppContext";
 import TopupsLayout from "@/Layouts/TopupsLayout";
 
-function Account() {
+function AccountPage() {
   const { user } = useAuth();
   const { t, locale, setLocale } = useLanguage();
 
@@ -96,7 +96,7 @@ function Account() {
 export default function Account() {
   return (
     <TopupsLayout>
-      <Account />
+      <AccountPage />
     </TopupsLayout>
   );
 }

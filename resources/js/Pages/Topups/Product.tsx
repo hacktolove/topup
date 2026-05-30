@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { ArrowLeft, ShoppingCart, Zap } from "lucide-react";
-import { useCart, useLanguage } from "@/context/AppContext";
+import { router } from "@inertiajs/react";
+import { useCart, useLanguage, usePurchase } from "@/context/AppContext";
 import TopupsLayout from "@/Layouts/TopupsLayout";
 import type { Product, PackageOption } from "@/types/product";
 
 function ProductDetailPage({ product }: { product: Product | null }) {
   const { t } = useLanguage();
   const { addItem } = useCart();
+  const { runPurchase } = usePurchase();
 
   const [selectedPkg, setSelectedPkg] = useState<PackageOption | null>(
     product?.packages[0] ?? null
@@ -34,7 +36,7 @@ function ProductDetailPage({ product }: { product: Product | null }) {
         : undefined;
 
       addItem({
-      id: `${String(product.id)}-${selectedPkg.id}-${Date.now()}`,
+      id: `${product.id}-${selectedPkg.id}`,
       product,
       selectedPackage: selectedPkg,
       userInput,
@@ -44,8 +46,30 @@ function ProductDetailPage({ product }: { product: Product | null }) {
   };
 
   const handleBuyNow = () => {
-    handleAddToCart();
-    window.location.href = "/checkout";
+    if (!selectedPkg) return;
+    const userInput =
+      product.inputType === "game"
+        ? { gameId, serverId }
+        : product.inputType === "subscription"
+        ? { email }
+        : undefined;
+
+    void runPurchase(
+      () =>
+        new Promise<void>((resolve) => {
+          addItem(
+            {
+              id: `${product.id}-${selectedPkg.id}`,
+              product,
+              selectedPackage: selectedPkg,
+              userInput,
+            },
+            {
+              onSuccess: () => router.visit("/checkout", { onFinish: () => resolve() }),
+            }
+          );
+        })
+    );
   };
 
   return (

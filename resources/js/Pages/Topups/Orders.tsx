@@ -18,7 +18,7 @@ const mockOrderMeta: Record<string, { product: string; package: string }> = {
   "ORD-2024-005": { product: "ChatGPT Plus", package: "3 Months" },
 };
 
-function Orders() {
+function OrdersPage() {
   const { orders } = useOrders();
   const { t } = useLanguage();
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -180,7 +180,7 @@ function Row({
 export default function Orders() {
   return (
     <TopupsLayout>
-      <Orders />
+      <OrdersPage />
     </TopupsLayout>
   );
 }

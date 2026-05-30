@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, router } from "@inertiajs/react";
 import { ChevronLeft, ChevronRight, MessageCircle, ArrowRight } from "lucide-react";
 import ProductCard from "@/Components/topups/ProductCard";
+import SectionAdCard, { type SectionAd } from "@/Components/topups/SectionAdCard";
 import { useLanguage } from "@/context/AppContext";
 import TopupsLayout from "@/Layouts/TopupsLayout";
 import type { Product } from "@/types/product";
@@ -182,20 +183,23 @@ function HomePage({ products, groupedProducts, availableCategories, activeCatego
           <Section
             title={t("gameTopUps")}
             products={gameProducts}
-            href="/shop"
+            href="/shop?category=games"
             t={t}
+            ad={sectionAds?.games?.[0]}
           />
           <Section
             title={t("giftCards")}
             products={giftProducts}
-            href="/shop"
+            href="/shop?category=giftcards"
             t={t}
+            ad={sectionAds?.giftcards?.[0]}
           />
           <Section
             title={t("subscriptions")}
             products={subProducts}
-            href="/shop"
+            href="/shop?category=subscriptions"
             t={t}
+            ad={sectionAds?.subscriptions?.[0]}
           />
         </>
       )}
@@ -218,15 +222,22 @@ function Section({
   products,
   href,
   t,
+  ad,
 }: {
   title: string;
   products: Product[];
   href: string;
   t: (k: any) => string;
+  ad?: SectionAd;
 }) {
 
   return (
     <section className="px-4 mt-7">
+      {ad && (
+        <div className="mb-4">
+          <SectionAdCard ad={ad} />
+        </div>
+      )}
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-base font-bold text-white">{title}</h2>
         <Link href={href}>

@@ -2,7 +2,7 @@ export type Locale = "en" | "ar";
 
 export const translations = {
   en: {
-    appName: "TopUp Zone",
+    appName: "Topup",
     home: "Home",
     shop: "Shop",
     orders: "Orders",
@@ -75,9 +75,11 @@ export const translations = {
     promoSub2: "PlayStation, Xbox, Steam & more",
     promoTitle3: "Secure & Fast",
     promoSub3: "Instant delivery guaranteed",
+    processingOrder: "Processing your order…",
+    processingOrderSub: "Secure payment & instant delivery in progress",
   },
   ar: {
-    appName: "توب أب زون",
+    appName: "توب أب",
     home: "الرئيسية",
     shop: "المتجر",
     orders: "الطلبات",
@@ -150,6 +152,8 @@ export const translations = {
     promoSub2: "PlayStation وXbox وSteam والمزيد",
     promoTitle3: "آمن وسريع",
     promoSub3: "تسليم فوري مضمون",
+    processingOrder: "جاري معالجة طلبك…",
+    processingOrderSub: "دفع آمن وتسليم فوري قيد التنفيذ",
   },
 } as const;
 

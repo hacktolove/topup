@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { router } from "@inertiajs/react";
 import { CheckCircle, Wallet, Building2 } from "lucide-react";
-import { useCart, useOrders, useWallet, useLanguage } from "@/context/AppContext";
+import { useCart, useOrders, useWallet, useLanguage, usePurchase } from "@/context/AppContext";
 import TopupsLayout from "@/Layouts/TopupsLayout";
 
 function CheckoutContent() {
@@ -9,24 +9,27 @@ function CheckoutContent() {
   const { addOrder } = useOrders();
   const { balance, deduct } = useWallet();
   const { t } = useLanguage();
+  const { runPurchase } = usePurchase();
   const [paymentMethod, setPaymentMethod] = useState<"wallet" | "bank">("wallet");
   const [showSuccess, setShowSuccess] = useState(false);
   const [orderId, setOrderId] = useState("");
 
   const handlePlaceOrder = () => {
-    const id = `ORD-${Date.now()}`;
-    addOrder({
-      id,
-      items: [...items],
-      total,
-      date: new Date().toISOString().split("T")[0],
-      status: "completed",
-      deliveredCode: `CODE-${Math.random().toString(36).toUpperCase().slice(2, 10)}`,
+    void runPurchase(() => {
+      const id = `ORD-${Date.now()}`;
+      addOrder({
+        id,
+        items: [...items],
+        total,
+        date: new Date().toISOString().split("T")[0],
+        status: "completed",
+        deliveredCode: `CODE-${Math.random().toString(36).toUpperCase().slice(2, 10)}`,
+      });
+      if (paymentMethod === "wallet") deduct(total);
+      clearCart();
+      setOrderId(id);
+      setShowSuccess(true);
     });
-    if (paymentMethod === "wallet") deduct(total);
-    clearCart();
-    setOrderId(id);
-    setShowSuccess(true);
   };
 
   if (showSuccess) {

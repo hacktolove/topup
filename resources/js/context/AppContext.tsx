@@ -1,6 +1,9 @@
-import React, { createContext, useContext, useState, useCallback } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
+import { router } from "@inertiajs/react";
 import { Product, PackageOption } from "../types/product";
 import { Locale, translations, TranslationKey } from "../i18n/translations";
+
+const LOCALE_STORAGE_KEY = "topup_locale";
 
 export type CartItem = {
   id: string;
@@ -20,9 +23,16 @@ export type Order = {
   deliveredCode?: string;
 };
 
+type AuthUser = {
+  id?: number;
+  name: string;
+  email: string;
+  language?: string;
+};
+
 type CartContextType = {
   items: CartItem[];
-  addItem: (item: CartItem) => void;
+  addItem: (item: CartItem, options?: { onSuccess?: () => void }) => void;
   removeItem: (id: string) => void;
   clearCart: () => void;
   total: number;
@@ -47,7 +57,12 @@ type LanguageContextType = {
 };
 
 type AuthContextType = {
-  user: { name: string; email: string };
+  user: AuthUser;
+};
+
+type PurchaseContextType = {
+  isPurchasing: boolean;
+  runPurchase: (action: () => void | Promise<void>) => Promise<void>;
 };
 
 const CartContext = createContext<CartContextType | null>(null);
@@ -55,6 +70,7 @@ const WalletContext = createContext<WalletContextType | null>(null);
 const OrdersContext = createContext<OrdersContextType | null>(null);
 const LanguageContext = createContext<LanguageContextType | null>(null);
 const AuthContext = createContext<AuthContextType | null>(null);
+const PurchaseContext = createContext<PurchaseContextType | null>(null);
 
 const mockOrders: Order[] = [
   {
@@ -97,25 +113,102 @@ const mockOrders: Order[] = [
   },
 ];
 
-export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+function readStoredLocale(fallback: Locale): Locale {
+  if (typeof window === "undefined") return fallback;
+  const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
+  if (stored === "en" || stored === "ar") return stored;
+  return fallback;
+}
+
+function applyDocumentLocale(locale: Locale) {
+  if (typeof document === "undefined") return;
+  document.documentElement.lang = locale;
+  document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
+}
+
+export function AppProvider({
+  children,
+  user: authUser,
+  initialCart = [],
+}: {
+  children: React.ReactNode;
+  user?: AuthUser | null;
+  initialCart?: CartItem[];
+}) {
+  const [cartItems, setCartItems] = useState<CartItem[]>(initialCart);
   const [balance, setBalance] = useState(24.5);
   const [orders, setOrders] = useState<Order[]>(mockOrders);
-  const [locale, setLocale] = useState<Locale>("en");
+  const [isPurchasing, setIsPurchasing] = useState(false);
 
-  const addItem = useCallback((item: CartItem) => {
-    setCartItems((prev) => {
-      const existing = prev.find((i) => i.id === item.id);
-      if (existing) return prev;
-      return [...prev, item];
-    });
-  }, []);
+  const user: AuthUser = authUser ?? {
+    name: "Demo User",
+    email: "demo@topup.com",
+  };
 
-  const removeItem = useCallback((id: string) => {
-    setCartItems((prev) => prev.filter((i) => i.id !== id));
-  }, []);
+  const initialLocale = readStoredLocale(
+    (user.language === "ar" ? "ar" : user.language === "en" ? "en" : "en") as Locale
+  );
 
-  const clearCart = useCallback(() => setCartItems([]), []);
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
+
+  useEffect(() => {
+    applyDocumentLocale(locale);
+  }, [locale]);
+
+  useEffect(() => {
+    setCartItems(initialCart);
+  }, [initialCart]);
+
+  const setLocale = useCallback(
+    (next: Locale) => {
+      setLocaleState(next);
+      localStorage.setItem(LOCALE_STORAGE_KEY, next);
+      applyDocumentLocale(next);
+
+      if (authUser?.id) {
+        router.patch(
+          "/preferences/language",
+          { language: next },
+          { preserveScroll: true, preserveState: true }
+        );
+      }
+    },
+    [authUser?.id]
+  );
+
+  const addItem = useCallback(
+    (item: CartItem, options?: { onSuccess?: () => void }) => {
+      if (!authUser?.id) return;
+
+      router.post(
+        "/cart/items",
+        {
+          product_id: item.product.id,
+          package_id: item.selectedPackage.id,
+          package_label: item.selectedPackage.label,
+          package_price: item.selectedPackage.price,
+          user_input: item.userInput ?? null,
+        },
+        { preserveScroll: true, onSuccess: options?.onSuccess }
+      );
+    },
+    [authUser?.id]
+  );
+
+  const removeItem = useCallback(
+    (id: string) => {
+      if (!authUser?.id) return;
+
+      router.delete(`/cart/items/${id}`, { preserveScroll: true });
+    },
+    [authUser?.id]
+  );
+
+  const clearCart = useCallback(() => {
+    if (!authUser?.id) return;
+
+    router.delete("/cart/items", { preserveScroll: true });
+  }, [authUser?.id]);
 
   const cartTotal = cartItems.reduce((sum, i) => sum + i.selectedPackage.price, 0);
 
@@ -123,6 +216,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const deduct = useCallback((amount: number) => setBalance((b) => Math.max(0, b - amount)), []);
 
   const addOrder = useCallback((order: Order) => setOrders((prev) => [order, ...prev]), []);
+
+  const runPurchase = useCallback(async (action: () => void | Promise<void>) => {
+    setIsPurchasing(true);
+    await new Promise((resolve) => setTimeout(resolve, 2200));
+    await action();
+    setIsPurchasing(false);
+  }, []);
 
   const t = useCallback(
     (key: TranslationKey): string => translations[locale][key] as string,
@@ -132,17 +232,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const isRTL = locale === "ar";
 
   return (
-    <AuthContext.Provider value={{ user: { name: "Ahmed Hassan", email: "ahmed@example.com" } }}>
+    <AuthContext.Provider value={{ user }}>
       <LanguageContext.Provider value={{ locale, setLocale, t, isRTL }}>
-        <WalletContext.Provider value={{ balance, addFunds, deduct }}>
-          <OrdersContext.Provider value={{ orders, addOrder }}>
-            <CartContext.Provider
-              value={{ items: cartItems, addItem, removeItem, clearCart, total: cartTotal }}
-            >
-              {children}
-            </CartContext.Provider>
-          </OrdersContext.Provider>
-        </WalletContext.Provider>
+        <PurchaseContext.Provider value={{ isPurchasing, runPurchase }}>
+          <WalletContext.Provider value={{ balance, addFunds, deduct }}>
+            <OrdersContext.Provider value={{ orders, addOrder }}>
+              <CartContext.Provider
+                value={{ items: cartItems, addItem, removeItem, clearCart, total: cartTotal }}
+              >
+                {children}
+              </CartContext.Provider>
+            </OrdersContext.Provider>
+          </WalletContext.Provider>
+        </PurchaseContext.Provider>
       </LanguageContext.Provider>
     </AuthContext.Provider>
   );
@@ -175,5 +277,11 @@ export function useLanguage() {
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used within AppProvider");
+  return ctx;
+}
+
+export function usePurchase() {
+  const ctx = useContext(PurchaseContext);
+  if (!ctx) throw new Error("usePurchase must be used within AppProvider");
   return ctx;
 }
