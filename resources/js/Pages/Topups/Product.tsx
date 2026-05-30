@@ -11,7 +11,7 @@ function ProductDetailPage({ product }: { product: Product | null }) {
   const { runPurchase } = usePurchase();
 
   const [selectedPkg, setSelectedPkg] = useState<PackageOption | null>(
-    product?.packages[0] ?? null
+    product?.packages?.[0] ?? null
   );
   const [gameId, setGameId] = useState("");
   const [serverId, setServerId] = useState("");
@@ -115,7 +115,7 @@ function ProductDetailPage({ product }: { product: Product | null }) {
       <div className="px-4 mt-5">
         <h2 className="text-sm font-semibold text-slate-300 mb-3">{t("selectPackage")}</h2>
         <div className="grid grid-cols-2 gap-2">
-          {product.packages.map((pkg) => (
+          {(product.packages ?? []).map((pkg) => (
             <button
               key={pkg.id}
               onClick={() => setSelectedPkg(pkg)}

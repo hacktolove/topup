@@ -37,9 +37,16 @@ class TopupsController extends Controller
                 ]);
 
 
+            $sectionAds = SectionAd::active()
+                ->ordered()
+                ->get()
+                ->groupBy('section_key')
+                ->map(fn ($group) => SectionAdResource::collection($group)->resolve());
+
             return Inertia::render('Topups/Index', [
                 'products' => ProductResource::collection($products),
                 'groupedProducts' => $groupedProducts->map(fn($group) => ProductResource::collection($group)->values()->toArray()),
+                'sectionAds' => $sectionAds,
                 'availableCategories' => $availableCategories,
                 'activeCategory' => $category,
             ], 'TopupsLayout');

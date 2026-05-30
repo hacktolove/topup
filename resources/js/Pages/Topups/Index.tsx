@@ -22,9 +22,10 @@ interface AvailableCategory {
 
 const defaultCategories = ["all", "games", "giftcards", "subscriptions"] as const;
 
-function HomePage({ products, groupedProducts, availableCategories, activeCategory: initialCategory }: {
+function HomePage({ products, groupedProducts, sectionAds, availableCategories, activeCategory: initialCategory }: {
   products: Product[];
   groupedProducts: Record<string, Product[]>;
+  sectionAds?: Record<string, SectionAd[]>;
   availableCategories?: AvailableCategory[];
   activeCategory?: string;
 }) {
@@ -159,7 +160,7 @@ function HomePage({ products, groupedProducts, availableCategories, activeCatego
             key={cat}
             onClick={() => {
               setActiveCategory(cat);
-              router.visit(`/topups?category=${cat}`, { preserveState: true });
+              router.visit(`/?category=${cat}`, { preserveState: true });
             }}
             className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold border transition-all ${
               activeCategory === cat
@@ -253,16 +254,24 @@ function Section({
   );
 }
 
-export default function Index({ products, groupedProducts, availableCategories, activeCategory }: {
-  products: Product[];
+export default function Index({ products, groupedProducts, sectionAds, availableCategories, activeCategory }: {
+  products: Product[] | { data: Product[] };
   groupedProducts: Record<string, Product[]>;
+  sectionAds?: Record<string, SectionAd[]>;
   availableCategories?: AvailableCategory[];
   activeCategory?: string;
 }) {
+  const productList = Array.isArray(products) ? products : (products?.data ?? []);
 
   return (
     <TopupsLayout>
-      <HomePage products={products} groupedProducts={groupedProducts} availableCategories={availableCategories} activeCategory={activeCategory} />
+      <HomePage
+        products={productList}
+        groupedProducts={groupedProducts}
+        sectionAds={sectionAds}
+        availableCategories={availableCategories}
+        activeCategory={activeCategory}
+      />
     </TopupsLayout>
   );
 }
