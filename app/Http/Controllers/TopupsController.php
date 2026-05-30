@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\ProductResource;
+use App\Http\Resources\SectionAdResource;
 use App\Models\Product;
+use App\Models\SectionAd;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -44,6 +46,7 @@ class TopupsController extends Controller
         } catch (\Exception $e) {
             return Inertia::render('Topups/Index', [
                 'error' => 'Failed to load products',
+                'sectionAds' => [],
             ], 'TopupsLayout');
         }
     }
