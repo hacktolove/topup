@@ -46,7 +46,7 @@ export default function ProductCard({ product }: Props) {
           <p className="text-xs text-slate-400 mt-0.5">
             {t("priceFrom")} <span className="text-purple-400 font-bold">${displayPrice.toFixed(2)}</span>
           </p>
-          <button className="mt-2.5 w-full py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-purple-600 to-pink-500 text-white hover:from-purple-500 hover:to-pink-400 transition-all duration-200 active:scale-95">
+          <button className="mt-2.5 w-full py-3 rounded-md text-sm font-semibold bg-gradient-to-r from-purple-600 to-pink-500 text-white hover:from-purple-500 hover:to-pink-400 transition-all duration-200 active:scale-95">
             {t("buyNow")}
           </button>
         </div>

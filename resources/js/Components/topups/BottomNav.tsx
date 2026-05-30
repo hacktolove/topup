@@ -1,5 +1,5 @@
 import { Link, usePage } from "@inertiajs/react";
-import { Home, ShoppingBag, ClipboardList, Wallet, User } from "lucide-react";
+import { Home, ShoppingBag, ShoppingCart, User } from "lucide-react";
 import { useCart, useLanguage } from "@/context/AppContext";
 
 export default function BottomNav() {
@@ -10,8 +10,7 @@ export default function BottomNav() {
   const links = [
     { href: "/", label: t("home"), icon: Home },
     { href: "/shop", label: t("shop"), icon: ShoppingBag },
-    { href: "/orders", label: t("orders"), icon: ClipboardList },
-    { href: "/wallet", label: t("wallet"), icon: Wallet },
+    { href: "/cart", label: t("cart"), icon: ShoppingCart },
     { href: "/account", label: t("account"), icon: User },
   ];
 
